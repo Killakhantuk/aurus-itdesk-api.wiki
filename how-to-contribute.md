@@ -4,7 +4,7 @@ Contributions should be small, focused changes that fit the existing FastAPI ser
 
 ## Pick up work
 
-The known gaps in `AGENTS.md` are a useful candidate backlog. They are not an open invitation to repair existing behavior: fix a known gap only when the task explicitly asks for it. The feature pages describe the current ticket, SLA, and dashboard behavior that changes should preserve.
+The documented known gaps, catalogued in [Known gaps](background--known-gaps), are a useful candidate backlog. They are not an open invitation to repair existing behavior: address one only when the task explicitly asks for it. The feature pages describe the current ticket, SLA, and dashboard behavior that changes should preserve.
 
 Use a descriptive feature branch. The repository history includes `feat/sla-auto-escalation`, which is a good example of the naming style.
 
@@ -17,7 +17,7 @@ A task is complete when:
 - Every new endpoint declares a `response_model`.
 - New code follows the repository conventions, including `Literal` contracts, `model_copy(update=...)` for updates, and RFC 7807-shaped not-found errors.
 - No logs contain user emails, employee IDs, or other personal data.
-- No database dependency is introduced; storage remains in memory.
+- No database dependency is introduced; storage remains in memory for the v1 POC, with database persistence planned for v2.
 - Existing known gaps remain untouched unless the task explicitly includes one.
 
 ## Pull requests

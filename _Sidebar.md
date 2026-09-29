@@ -28,7 +28,7 @@
 
 ### [Features](features)
   - [Ticket management](features--ticket-management)
-  - [SLA and escalation](features--sla-escalation)
+  - [SLA auto-escalation](features--sla-escalation)
   - [Service desk dashboard](features--service-desk-dashboard)
 
 ---

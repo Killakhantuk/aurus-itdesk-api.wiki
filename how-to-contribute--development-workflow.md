@@ -25,7 +25,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/` to exercise the dashboard. Check the create-ticket modal, inline status and priority selects, and the ticket detail panel when changing ticket behavior. The interactive API documentation is at `http://127.0.0.1:8000/docs`.
+Open `http://127.0.0.1:8000/` to exercise the dashboard. Check the create-ticket modal, the inline status and assignee selects, and the ticket detail panel when changing ticket behavior. The interactive API documentation is at `http://127.0.0.1:8000/docs`.
 
 ## 4. Run tests
 

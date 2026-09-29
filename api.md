@@ -7,7 +7,9 @@ declarations and `response_model` contracts; view it at `/docs`.
 
 For the complete request and response reference, see
 [REST endpoints](api--rest-endpoints). The ticket workflow is described in
-[Ticket management](features--ticket-management).
+[Ticket management](features--ticket-management), and the queue-wide scan
+behind the escalation route is described in
+[SLA auto-escalation](features--sla-escalation).
 
 ## Endpoints
 
@@ -15,10 +17,14 @@ For the complete request and response reference, see
 | --- | --- | --- | --- |
 | `POST` | [`/tickets`](api--rest-endpoints#create-a-ticket) | Create a ticket | `201 Created` |
 | `GET` | [`/tickets`](api--rest-endpoints#list-tickets) | List tickets, optionally filtered by status | `200 OK` |
+| `POST` | [`/tickets/escalate`](api--rest-endpoints#escalate-overdue-tickets) | Escalate eligible overdue tickets | `200 OK` |
 | `GET` | [`/tickets/{ticket_id}`](api--rest-endpoints#get-a-ticket) | Retrieve one ticket | `200 OK` |
 | `PATCH` | [`/tickets/{ticket_id}`](api--rest-endpoints#update-a-ticket) | Partially update one ticket | `200 OK` |
-| `POST` | [`/tickets/escalate`](api--rest-endpoints#escalate-overdue-tickets) | Escalate eligible overdue tickets | `200 OK` |
 | `DELETE` | [`/tickets/{ticket_id}`](api--rest-endpoints#delete-a-ticket) | Delete one ticket | `204 No Content` |
+
+Five of the routes operate on individual tickets. `POST /tickets/escalate` is
+collection-wide: it takes no body, scans every ticket, and returns the subset
+it moved to the `escalated` status.
 
 ## Non-schema routes
 

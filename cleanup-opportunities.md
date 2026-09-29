@@ -1,10 +1,10 @@
 # Cleanup opportunities
 
-The repository is small and intentionally self-contained, but a few areas would benefit from cleanup. These are maintenance opportunities, not a replacement for the correctness issues tracked in [Known gaps](background--known-gaps).
+The repository is intentionally self-contained, but a few areas would benefit from cleanup. These are maintenance opportunities alongside the current implementation considerations tracked in [Known gaps](background--known-gaps).
 
 ## Complexity hotspot
 
-`static/index.html` is 1,515 lines and about 62 KB. It contains the dashboard HTML, all CSS, and all JavaScript in one file, making it larger than every other file in the repository combined.
+`static/index.html` is 1,514 lines and about 62 KB. It contains the dashboard HTML, all CSS, and all JavaScript in one file, making it larger than every other file in the repository combined.
 
 Splitting the dashboard is possible only into inline blocks or with a build step that preserves self-containment. The single-file choice is deliberate: `tests/test_dashboard.py` checks that the served page has no external assets. Any cleanup here should preserve that constraint.
 
@@ -16,11 +16,11 @@ The GitHub Actions workflow uses `actions/checkout@v5` and `Factory-AI/droid-act
 
 ## Deprecation debt
 
-`store.py` calls `datetime.utcnow()` in ticket creation and update paths. A test run currently prints 14 `DeprecationWarning` messages. This is already recorded as known gap 4; see [Known gaps](background--known-gaps) rather than duplicating that issue here.
+`store.py` calls `datetime.utcnow()` in ticket creation and update paths. A full test run currently reports 14 warnings: 13 `datetime.utcnow()` `DeprecationWarning`s originating from `store.py` (4 from the module-level `create` call at import time, 8 raised across the ticket tests, and 1 from the update path), plus Starlette's deprecation notice about the `httpx`-backed `TestClient`. This is already recorded as an implementation consideration; see [Known gaps](background--known-gaps) rather than duplicating that issue here.
 
 ## Test isolation
 
-The tests use a shared module-level store, so seed data and earlier tests can affect later tests. A cleanup would give each test a fresh store fixture while keeping the integration coverage; see [Known gaps](background--known-gaps) for the tracked issue.
+The tests use a shared module-level store, so startup records and earlier tests can affect later tests. The escalation cases make this especially visible: `store.escalate_overdue` mutates the seeded critical ticket's status in the shared store, so the `escalated` record persists for the rest of the run. A cleanup would give each test a fresh store fixture while keeping the integration coverage; see [Known gaps](background--known-gaps) for the tracked issue.
 
 ## Tooling gaps
 
@@ -28,6 +28,6 @@ There is no configured linter, formatter, or type checker. The contributor tooli
 
 ## Issue-marker scan
 
-A repository search for `TODO`, `FIXME`, and `HACK` found zero matches. The known-issues ledger in `AGENTS.md` is the project’s current replacement for inline issue markers.
+A repository search for `TODO`, `FIXME`, and `HACK` found zero matches. The [Known gaps](background--known-gaps) page is the project's current replacement for inline issue markers.
 
 For the full correctness ledger, see [Known gaps](background--known-gaps). For repository size and composition, see [By the numbers](by-the-numbers).

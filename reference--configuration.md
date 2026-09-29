@@ -36,7 +36,7 @@ Use Uvicorn’s command-line `--host`, `--port`, and `--reload` flags when a dif
 `store.py` contains the service’s de facto configuration tables:
 
 - `_SLA_HOURS` maps priorities to hours: `low` 72, `medium` 24, `high` 8, and `critical` 4.
-- `_SEED_TICKETS` contains the demo tickets loaded when `TicketStore` is constructed.
+- `_SEED_TICKETS` contains the preconfigured operational records loaded when `TicketStore` is constructed.
 
 The dashboard has a separate `SLA_HOURS` object in `static/index.html` for its priority hint text. Changing an SLA target requires editing `_SLA_HOURS` in `store.py` and the duplicated `SLA_HOURS` object in `static/index.html`.
 
@@ -44,6 +44,6 @@ The dashboard has a separate `SLA_HOURS` object in `static/index.html` for its p
 
 ## Environment variables
 
-There is no `.env` support. `.gitignore` lists `.env`, but no code reads it. No environment variables are used for the application title, server settings, SLA values, seed data, static directory, or assignee options.
+There is no `.env` support. `.gitignore` lists `.env`, but no code reads it. No environment variables are used for the application title, server settings, SLA values, startup records, static directory, or assignee options.
 
 See [Data models](reference--data-models) for the wire contracts and [Design decisions](background--design-decisions) for the rationale behind the in-memory configuration.

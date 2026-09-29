@@ -30,7 +30,7 @@ updated = ticket.model_copy(update={
 })
 ```
 
-One consequence to know before designing around it: because `None` means "no change", there is no way to unassign a ticket through the API. That is known gap #3, documented in [Known gaps](background--known-gaps).
+One consequence to know before designing around it: because `None` means "no change", there is no way to unassign a ticket through the API. That is a documented limitation, covered in [Known gaps](background--known-gaps).
 
 ## Error responses
 
@@ -47,24 +47,24 @@ All three 404-raising handlers in `main.py` use this exact dict.
 
 ## Datetimes
 
-New code must use `datetime.now(timezone.utc)`. Do not use `datetime.utcnow()`: it is deprecated (Python 3.12+) and produces naive datetimes. The reference implementation is `TicketStore.escalate_overdue` in `store.py`, which also repairs naive deadlines defensively.
+New code must use `datetime.now(timezone.utc)`. Do not use `datetime.utcnow()`: it is deprecated (Python 3.12+) and produces naive datetimes. The timezone-aware call sites in the store are `TicketStore._seed`, which backdates the preconfigured critical record's deadline, and `TicketStore.escalate_overdue`, which stamps its scan time and the escalated `updated_at` (and defensively normalizes a naive deadline to UTC before comparing).
 
-Legacy `datetime.utcnow()` calls remain in `store.py` `create` and `update` (known gap #4). Do not copy them into new code. The dashboard compensates client-side: `parseDate` in `static/index.html` appends `Z` to any timestamp lacking an offset so naive UTC values render correctly.
+Legacy `datetime.utcnow()` calls remain in `store.py` `create` and `update`; they are a documented limitation. Do not copy them into new code. The dashboard compensates client-side: `parseDate` in `static/index.html` appends `Z` to any timestamp lacking an offset so naive UTC values render correctly.
 
 ## Hard rules
 
 - **Never log PII**: no user emails, employee IDs, or personal data in logs.
 - **Every new endpoint must declare a `response_model`.**
 - **Tests are required before any task is considered complete.**
-- **Do not introduce a database dependency.** Storage stays in-memory.
+- **Storage stays in-memory.** The v1 POC keeps all state in memory; database persistence is planned for v2, and no database dependency should be introduced ahead of that plan.
 
 ## Dashboard conventions
 
 - **Vanilla only.** `static/index.html` has no framework, no build step, and no external assets. `tests/test_dashboard.py` fails the build if a CDN reference, remote script, or `@import` appears, so keep it self-contained.
 - **Escape everything.** All dynamic values interpolated into HTML go through `esc()` in `static/index.html`. Do not concatenate raw API data into markup.
-- **Constants are duplicated between layers.** The SLA hours table exists in `store.py` (`_SLA_HOURS`) and in `static/index.html` (`SLA_HOURS`), and the escalation rule exists in both. If you change one, change both, and update the tests that pin them.
-- **The logo is a control.** The Aurus logo image is the escalation button (`id="escalateBtn"`). Keep that wiring intact when touching the header.
+- **Constants are duplicated between layers.** The SLA hours table exists in `store.py` (`_SLA_HOURS`) and in `static/index.html` (`SLA_HOURS`), and the dashboard's `isEscalationCandidate` re-implements the eligibility rule that `TicketStore.escalate_overdue` applies server-side. If you change one, change both, and update the tests that pin them.
+- **The logo is a control.** The Aurus logo image carries `id="escalateBtn"` and a click listener wired to `runEscalation`, which posts to `POST /tickets/escalate` and reports the result in a banner and toast. Treat it as an interactive element when touching the header, and change the wiring deliberately rather than by accident.
 
 ## Known gaps are load-bearing
 
-The eight issues listed in `AGENTS.md` (SLA not recomputed on priority change, ID truncation, unclearable assignee, naive datetimes, unvalidated `status` query param, no thread safety, no field constraints, shared test state) are documented deliberately. **Leave them alone unless the task explicitly asks for them.** If your change interacts with one, mention the interaction in your PR description. The annotated list lives in [Known gaps](background--known-gaps).
+The eight documented known gaps (SLA not recomputed on priority change, ID truncation, unclearable assignee, naive datetimes, unvalidated `status` query param, no thread safety, no field constraints, shared test state) are deliberate. **Leave them alone unless the task explicitly asks for them.** If your change interacts with one, mention the interaction in your PR description. The annotated list lives in [Known gaps](background--known-gaps).

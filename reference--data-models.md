@@ -27,17 +27,17 @@ Invalid values are rejected by Pydantic request validation.
 
 | Field | Type | Required in the response | Set or changed by |
 | --- | --- | --- | --- |
-| `id` | `str` | Yes | `store.py` generates it when `create` runs, including for seed tickets. |
+| `id` | `str` | Yes | `store.py` generates it when `create` runs, including for the startup records. |
 | `title` | `str` | Yes | `CreateTicketRequest` and `store.py` on creation. It is not changed by `PATCH`. |
 | `description` | `str` | Yes | `CreateTicketRequest` and `store.py` on creation. It is not changed by `PATCH`. |
-| `status` | `Literal["open", "in_progress", "resolved", "closed", "escalated"]` | Yes | Creation sets `open`; `PATCH` can change it; escalation sets eligible tickets to `escalated`. |
+| `status` | `Literal["open", "in_progress", "resolved", "closed", "escalated"]` | Yes | Creation sets `open`; the escalation scan sets `escalated` for eligible tickets; `PATCH` can set any of the five values, including `escalated`. |
 | `priority` | `Literal["low", "medium", "high", "critical"]` | Yes | Creation uses the request value; `PATCH` can change it. |
 | `assignee` | `Optional[str]` | No; defaults to `null` | Creation copies the optional request value; `PATCH` changes it only when the request value is not `None`. |
 | `created_at` | `datetime` | Yes | Set on creation and retained for the ticket’s lifetime. |
-| `updated_at` | `datetime` | Yes | Set on creation, refreshed by `PATCH`, and refreshed by automatic escalation. |
-| `sla_deadline` | `Optional[datetime]` | No; defaults to `null` | Creation computes it from priority; seed setup can override it for demo data. Later updates retain the existing value. |
+| `updated_at` | `datetime` | Yes | Set on creation and refreshed by `PATCH`. |
+| `sla_deadline` | `Optional[datetime]` | No; defaults to `null` | Creation computes it from priority; startup initialization can override it for preconfigured records. Later updates and escalations retain the existing value. |
 
-No `Ticket` field has a length constraint. In particular, `title` and `description` are plain strings; see [Known gaps](background--known-gaps) for gap 7.
+No `Ticket` field has a length constraint. In particular, `title` and `description` are plain strings; see [Known gaps](background--known-gaps) for implementation consideration 7.
 
 ## CreateTicketRequest
 
@@ -66,7 +66,7 @@ This PATCH convention means the current contract cannot clear an assignee with `
 
 ## Serialization and OpenAPI
 
-Pydantic serializes `datetime` values as ISO 8601 strings. Normal creation and update paths use naive UTC datetimes from `datetime.utcnow()` for `created_at` and `updated_at`. Values written after escalation are timezone-aware UTC datetimes instead. The mixed representation is documented as known gap 4 in [Known gaps](background--known-gaps).
+Pydantic serializes `datetime` values as ISO 8601 strings. Normal creation and update paths use naive UTC datetimes from `datetime.utcnow()` for `created_at` and `updated_at`. The timezone-aware values in a fresh store are the preconfigured critical record's `sla_deadline`, which startup initialization backdates with `datetime.now(timezone.utc)`, and the `updated_at` stamped by an escalation scan, which also uses `datetime.now(timezone.utc)`. The mixed representation is documented as implementation consideration 4 in [Known gaps](background--known-gaps).
 
 The ticket-returning routes declare `response_model=Ticket` or `response_model=list[Ticket]`, so FastAPI generates their response schemas in the OpenAPI document at `/docs`. The dashboard root returns HTML and the delete route returns `204 No Content`, so those two routes do not return a `Ticket` model.
 

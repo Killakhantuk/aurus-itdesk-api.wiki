@@ -7,8 +7,9 @@ Routes are implemented in `main.py`, request and response contracts are in
 The [ticket primitive](primitives--ticket) and
 [data model reference](reference--data-models) provide the parallel
 field-level model descriptions. See [Ticket management](features--ticket-management)
-for the end-to-end workflow and [SLA escalation](features--sla-escalation)
-for escalation behavior.
+for the end-to-end workflow and the SLA deadline policy, and
+[SLA auto-escalation](features--sla-escalation) for the eligibility rules
+behind the escalation route.
 
 ## Common response shape
 
@@ -28,8 +29,11 @@ Successful ticket responses use the `Ticket` object:
 
 All response datetimes are serialized as ISO 8601 strings. **Datetime note:**
 `created_at` and `updated_at` produced by creation or update are naive UTC
-values. After escalation, `sla_deadline` is aware and includes its UTC offset.
-This is the existing datetime caveat documented in
+values. The aware values in a fresh store are the preconfigured critical
+record's `sla_deadline`, which startup initialization backdates with
+`datetime.now(timezone.utc)`, and the `updated_at` written by an escalation
+scan, which also uses `datetime.now(timezone.utc)`. This is the current
+datetime caveat documented as implementation consideration #4 in
 [Known gaps](background--known-gaps).
 
 ## Create a ticket
@@ -139,6 +143,67 @@ Example response (`200 OK`):
 | Status | Meaning |
 | --- | --- |
 | `200` | Ticket list returned, including an empty list |
+
+## Escalate overdue tickets
+
+`POST /tickets/escalate`
+
+Runs the queue-wide SLA escalation scan. It takes no request body and no path
+or query parameters. A ticket is escalated when it satisfies every eligibility
+condition: `priority` is `critical`, `status` is `open`, `assignee` is `null`
+or blank, `sla_deadline` is set, and the deadline (coerced to UTC when naive)
+is at or before the current time. Each qualifying ticket is rewritten with
+`status` set to `escalated` and `updated_at` set to the scan time; its
+`priority`, `assignee`, `created_at`, and `sla_deadline` are unchanged.
+
+### Request
+
+No body. Example request:
+
+```text
+POST /tickets/escalate
+```
+
+### Response
+
+Returns an array of the tickets the scan escalated. Tickets that were skipped
+are not included, so an empty array means nothing was eligible. The response
+uses the same `Ticket` object shape as the other ticket routes.
+
+Example response (`200 OK`) after one ticket is escalated:
+
+```json
+[
+  {
+    "id": "a1b2c3d4",
+    "title": "Critical: Authentication service down — all users locked out",
+    "description": "SSO provider returning 503. No engineers can access internal tools.",
+    "status": "escalated",
+    "priority": "critical",
+    "assignee": null,
+    "created_at": "2026-01-15T05:30:00",
+    "updated_at": "2026-01-15T07:30:00+00:00",
+    "sla_deadline": "2026-01-15T03:30:00+00:00"
+  }
+]
+```
+
+Example response (`200 OK`) when nothing qualifies:
+
+```json
+[]
+```
+
+### Status codes
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Scan completed; the array is the set of escalated tickets (possibly empty) |
+
+The endpoint returns `200` even when it changes nothing; an empty result is a
+successful "queue within threshold" outcome rather than an error. The
+eligibility rules and the store implementation are described in
+[SLA auto-escalation](features--sla-escalation).
 
 ## Get a ticket
 
@@ -256,7 +321,7 @@ Example response (`200 OK`):
 ```
 
 Changing `priority` does not recalculate `sla_deadline`; the existing deadline
-remains in the returned object. This is a known gap, not a way to extend or
+remains in the returned object. This is a current implementation consideration, not a way to extend or
 shorten an active SLA.
 
 If the ID is not found, the response is:
@@ -278,59 +343,6 @@ If the ID is not found, the response is:
 | `200` | Ticket updated |
 | `404` | No ticket has the requested ID |
 | `422` | Request body contains an invalid literal value |
-
-## Escalate overdue tickets
-
-`POST /tickets/escalate`
-
-Evaluates every ticket and changes eligible tickets to `escalated`. The
-endpoint takes no request body.
-
-### Request
-
-| Field | Type | Required/default | Constraints |
-| --- | --- | --- | --- |
-| Request body | None | No body | Do not send ticket fields |
-
-Example request:
-
-```text
-POST /tickets/escalate
-```
-
-### Response
-
-Returns an array containing only the tickets that were changed by this call.
-It returns `[]` when no ticket meets all four criteria:
-
-1. `priority` is `critical`.
-2. `status` is `open`.
-3. `assignee` is `null` (the ticket is unassigned).
-4. The current time is past `sla_deadline`.
-
-Example response (`200 OK`):
-
-```json
-[
-  {
-    "id": "e5f6g7h8",
-    "title": "Production access outage",
-    "description": "The on-call team cannot access the production console.",
-    "status": "escalated",
-    "priority": "critical",
-    "assignee": null,
-    "created_at": "2026-01-15T03:00:00",
-    "updated_at": "2026-01-15T09:15:00",
-    "sla_deadline": "2026-01-15T07:00:00+00:00"
-  }
-]
-```
-
-### Status codes
-
-| Status | Meaning |
-| --- | --- |
-| `200` | Escalation evaluation completed; the body is a list of changed tickets |
 
 ## Delete a ticket
 

@@ -2,21 +2,21 @@
 
 Active contributors: Killakhantuk
 
-The service desk dashboard is the operator UI bundled with the helpdesk API: one HTML page that shows the ticket queue, tracks SLA health, and drives every ticket endpoint through `fetch()`. It is served at `GET /` by `main.py` and needs no framework, no build step, and no network beyond the API itself. Every interaction — creating, filtering, assigning, changing status, deleting, escalating — goes through the same REST routes documented in [REST endpoints](api--rest-endpoints).
+The service desk dashboard is the operator UI bundled with the helpdesk API: one HTML page that shows the ticket queue, tracks SLA health, and drives the ticket endpoints through `fetch()`. It is served at `GET /` by `main.py` and needs no framework, no build step, and no network beyond the API itself. Every interaction — creating, filtering, assigning, changing status, deleting, and triggering SLA escalation — goes through the same REST routes documented in [REST endpoints](api--rest-endpoints).
 
 ## One file, no build step
 
-`static/index.html` is 1,515 lines, the largest file in the repo. It holds a `<style>` block of CSS, the page markup, and one inline `<script>` wrapped in an IIFE with `"use strict"`. There are no external assets. `tests/test_dashboard.py` enforces that: the page fails the suite if it contains `src="http`, `href="http`, `src="//"`, `@import`, or `cdn.`. Icons are inline `<svg>` elements, select arrows are `data:image/svg+xml` URIs, and the only other file the page loads is the logo `/static/aurus-logo-small.png`, served by the `app.mount("/static", ...)` call in `main.py`. How to run it is in [Getting started](overview--getting-started); how it sits on top of the three Python layers is in [Architecture](overview--architecture).
+`static/index.html` is 1,514 lines, the largest file in the repo. It holds a `<style>` block of CSS, the page markup, and one inline `<script>` wrapped in an IIFE with `"use strict"`. There are no external assets. `tests/test_dashboard.py` enforces that: the page fails the suite if it contains `src="http`, `href="http`, `src="//"`, `@import`, or `cdn.`. Icons are inline `<svg>` elements, select arrows are `data:image/svg+xml` URIs, and the only other file the page loads is the logo `/static/aurus-logo-small.png`, served by the `app.mount("/static", ...)` call in `main.py`. How to run it is in [Getting started](overview--getting-started); how it sits on top of the three Python layers is in [Architecture](overview--architecture).
 
 ## Layout tour
 
 ### Header
 
-A dark bar with the Aurus logo, brand text, a static "Live" environment chip, and a clock (`#clock`) that `tickClock` updates every second with local time. The logo `<img id="escalateBtn">` doubles as the escalation trigger: clicking it calls `runEscalation`. The page head below it carries a Refresh button (calls `load()`) and a New Ticket button (opens the create modal).
+A dark bar with the Aurus logo, brand text, a static "Live" environment chip, and a clock (`#clock`) that `tickClock` updates every second with local time. The logo `<img id="escalateBtn">` is a working control: clicking it calls `runEscalation`, which posts to `POST /tickets/escalate` and reports the outcome in a banner and toast (see [Escalation control](#escalation-control)). The page head below the header carries the remaining header controls: a Refresh button (calls `load()`) and a New Ticket button (opens the create modal).
 
 ### Metric tiles
 
-Four tiles with colored left accent bars, filled by `renderStats`: Total (footer: "N critical · M in progress"), Open (footer: "N tickets awaiting triage"), Past SLA (footer: "N eligible for escalation", counted with `isEscalationCandidate`), and Escalated (footer: "N tickets breached SLA"). Values render as "—" until the first load completes. Tiles and chip counts always describe the full queue, never the filtered view.
+Four tiles with colored left accent bars, filled by `renderStats`: Total (footer: "N critical · M in progress"), Open (footer: "N tickets awaiting triage"), Past SLA (footer: "N eligible for escalation", counted with `isEscalationCandidate`), and Escalated (footer: "N tickets breached SLA", counting tickets whose status is `escalated`). Values render as "—" until the first load completes. Tiles and chip counts always describe the full queue, never the filtered view.
 
 ### Filter chips and search
 
@@ -24,9 +24,9 @@ Four tiles with colored left accent bars, filled by `renderStats`: Total (footer
 
 ### Queue table
 
-Eight columns: ID, Ticket (title plus a clipped description), Priority badge, Status pill, Assignee select, SLA, Updated (with "created" beneath), and Actions. Each row carries `data-priority`, which colors a 3px left border using the `--p-*-bar` CSS variables; flashed rows get extra classes (see [Escalation UX](#escalation-ux)). `queueMeta` reports "Showing X of Y". Empty states distinguish an empty queue from a filtered-out one. The table keeps a 940px minimum width and scrolls horizontally inside `.table-scroll`.
+Eight columns: ID, Ticket (title plus a clipped description), Priority badge, Status pill, Assignee select, SLA, Updated (with "created" beneath), and Actions. Each row carries `data-priority`, which colors a 3px left border using the `--p-*-bar` CSS variables. `queueMeta` reports "Showing X of Y". Empty states distinguish an empty queue from a filtered-out one. The table keeps a 940px minimum width and scrolls horizontally inside `.table-scroll`.
 
-Each row has three inline controls: a status select built from `STATUSES`, an assignee select built from the fixed `ASSIGNEE_OPTIONS` list (Unassigned plus five `@aurus.com` addresses; an unrecognized current assignee is prepended so the select always reflects the ticket's real value), and a delete button with a trash icon that calls `deleteTicket`. All three are disabled while that row's request is in flight. Clicking a row opens the detail panel; clicks on selects, buttons, inputs, labels, and links are exempt via a `closest()` check in the delegated listener.
+Each row has three inline controls: a status select built from `STATUSES` (including "Escalated", which a user can set manually here in addition to the automatic escalation triggered from the logo), an assignee select built from the fixed `ASSIGNEE_OPTIONS` list (Unassigned plus five `@aurus.com` addresses; an unrecognized current assignee is prepended so the select always reflects the ticket's real value), and a delete button with a trash icon that calls `deleteTicket`. All three are disabled while that row's request is in flight. Clicking a row opens the detail panel; clicks on selects, buttons, inputs, labels, and links are exempt via a `closest()` check in the delegated listener.
 
 One caveat: "Unassigned" sends `assignee: null`, which PATCH treats as "leave unchanged", so the select snaps back on the next render — see [Ticket management](features--ticket-management).
 
@@ -34,7 +34,7 @@ One caveat: "Unassigned" sends `assignee: null`, which PATCH treats as "leave un
 
 A 480px panel slides in from the right (full-width below 560px), with a dark header showing the ticket ID, a close button, a click-away backdrop, and Escape support. The body shows title, description, priority badge, status pill, SLA deadline (with "Overdue by X" or "X remaining"), assignee, created, and updated — plus its own assignee and status selects, which reuse the same `changeAssignee` and `updateStatus` handlers as the table rows.
 
-Below that sits the activity log. It is session-scoped, held in `state.activity`, and never persisted: every ticket starts with a "Ticket created · Open" entry stamped at `created_at`, and `logActivity` appends entries for status changes and escalations, shown newest-first with a "System" tag. Reloading the page clears it.
+Below that sits the activity log. It is session-scoped, held in `state.activity`, and never persisted: every ticket starts with a "Ticket created · Open" entry stamped at `created_at`, and `logActivity` appends entries for status changes, shown newest-first with a "System" tag. Reloading the page clears it.
 
 ### Create ticket modal
 
@@ -42,7 +42,7 @@ An overlay dialog with Title (maxlength 160) and Description as required fields.
 
 ### Banners and toasts
 
-Banners sit under the page head in an `aria-live="polite"` slot, come in success, info, and error variants, and can carry a bullet list (escalation lists "id — title" per ticket). Only `runEscalation` writes banners. Toasts stack bottom-right, auto-remove after 6 seconds, and carry feedback for nearly every action: load failures, status and assignee changes, deletes, creates, escalation results.
+Banners sit under the page head in an `aria-live="polite"` slot, come in success, info, and error variants, and can carry a bullet list. `runEscalation` is the only writer: a run that escalates tickets shows the success variant with the affected ticket IDs and titles as bullets, a run that finds nothing eligible shows the info variant ("Automated SLA check — all tickets within threshold"), and a failure shows the error variant. Toasts stack bottom-right, auto-remove after 6 seconds, and carry feedback for nearly every action: load failures, status and assignee changes, deletes, creates, and escalation.
 
 ## Data flow
 
@@ -81,17 +81,27 @@ sequenceDiagram
 
 Boot is four calls: `updateSlaHint()`, `tickClock()`, the two intervals (1-second clock, 30-second stats refresh), and `load()`.
 
-## Escalation UX
+## Escalation control
 
-`runEscalation` POSTs `/tickets/escalate` and merges the returned list — exactly the tickets the store escalated — into `state.tickets`. For each one it logs "Escalated automatically by system", sets `flashedIds[id]`, and schedules a cleanup after `FLASH_MS = 9000` that removes the classes and the tag from the live row. While flashed, a row carries `is-escalated-now` (a pale red background) and `flash` (a 1.5s pulse animation run twice plus a fading inset ring), and its title gains a "Just escalated" tag. If nothing was escalated, an info banner reports that the queue is within SLA instead. `state.escalating` blocks re-entry; `setBusy` marks the trigger for the duration, though the logo is an `<img>`, so the spinner swap has no visible effect.
+The Aurus logo in the header is a working escalation trigger. Its `<img>` carries `id="escalateBtn"` and a click listener wired to `runEscalation`, which posts to `POST /tickets/escalate` through `request()`. The endpoint returns the list of tickets the server just moved to `escalated`; `runEscalation` merges each returned ticket into `state.tickets`, re-renders, and flashes the affected rows.
 
-`isEscalationCandidate` mirrors the backend rule client-side — critical priority, open status, empty assignee, deadline in the past — which lets the "Past SLA" tile footer show "N eligible for escalation" and the SLA cell label overdue rows "escalation eligible" without asking the server. The decision itself always happens in `escalate_overdue` in `store.py`; the rule and deadline math are covered in [SLA and escalation](features--sla-escalation). The seed data makes this demonstrable: one critical, unassigned ticket is seeded two hours past its deadline, so the first click after boot plays the full banner, toast, and flash sequence.
+The user-visible result:
+
+- Success: a success banner titled "Automated SLA enforcement" with a bullet per escalated ticket (`id — title`) and a count, plus a success toast.
+- Empty result: an info banner ("Automated SLA check — all tickets within threshold") and a toast, confirming the queue is within SLA compliance.
+- Failure: an error banner ("Escalation failed") and an error toast carrying the server message.
+
+For each changed ticket the routine calls `logActivity(id, "Escalated automatically by system")`, sets `state.flashedIds[id]` so the row renders `is-escalated-now flash` with a "Just escalated" tag, and clears the flash after `FLASH_MS` (9 seconds). `state.escalating` blocks re-entry for the duration of the request, and the 30-second stats refresh is skipped while it is in flight. `setBusy` is invoked on the logo as well; since an `<img>` cannot hold child nodes, the spinner-markup path is inert, but the trigger, the request, and both result paths are fully wired.
+
+`isEscalationCandidate` mirrors the server's eligibility rule client-side — critical priority, open status, empty assignee, deadline in the past — so the "Past SLA" tile footer shows "N eligible for escalation" and the SLA cell labels overdue rows "escalation eligible" without asking the server. The "Escalated" tile counts tickets whose status is `escalated`: those the scan has moved, plus any a user set through a status select. The create modal's assignee hint — "Assigned tickets are excluded from escalation." — matches the server rule that ownership removes a ticket from the scan. The rules and endpoint are documented in [SLA auto-escalation](features--sla-escalation).
+
+The wiring is pinned by a test: `test_dashboard_targets_the_real_endpoints` in `tests/test_dashboard.py` asserts the literal string `/tickets/escalate` appears in the page, so it is also a guard that the trigger and the server route stay aligned. The status contract is in [Ticket](primitives--ticket).
 
 ## Datetime handling
 
-The store mixes timestamp formats: `create` and `update` stamp naive `datetime.utcnow()` values, while `escalate_overdue` writes timezone-aware UTC. `parseDate` normalizes both — any string not ending in `Z` or a `±HH:MM` offset gets `"Z"` appended, so naive values parse as UTC and aware ones pass through. `fmtWhen` renders local date-times, `fmtDuration` renders "3d 2h", "4h 12m", or "8m" with negatives clamped to zero, and `isClosedStatus` freezes the SLA display once a ticket is resolved or closed.
+The store mixes timestamp formats: `create` and `update` stamp naive `datetime.utcnow()` values, while startup initialization backdates the preconfigured critical record's deadline with a timezone-aware `datetime.now(timezone.utc)` value. `parseDate` normalizes both — any string not ending in `Z` or a `±HH:MM` offset gets `"Z"` appended, so naive values parse as UTC and aware ones pass through. `fmtWhen` renders local date-times, `fmtDuration` renders "3d 2h", "4h 12m", or "8m" with negatives clamped to zero, and `isClosedStatus` freezes the SLA display once a ticket is resolved or closed.
 
-Two intervals keep time honest: the 1-second clock, and a 30-second `renderStats`-only re-render (skipped while a load or escalation is in flight) so "2h 14m remaining" counts down without rebuilding the table.
+Two intervals keep time honest: the 1-second clock, and a 30-second `renderStats`-only re-render (skipped while a load or the escalation request is in flight) so "2h 14m remaining" counts down without rebuilding the table.
 
 ## Conventions
 
@@ -107,7 +117,7 @@ Two intervals keep time honest: the 1-second clock, and a 30-second `renderStats
 | --- | --- |
 | `static/index.html` | The entire dashboard: CSS, markup, and the application script in one self-contained file |
 | `main.py` | `GET /` serves the page via `FileResponse` (`DASHBOARD_PATH`); `app.mount("/static", ...)` serves the logo image |
-| `tests/test_dashboard.py` | Guards: root serves HTML, `DASHBOARD_PATH` exists, the page targets `/tickets` and `/tickets/escalate`, no external assets |
+| `tests/test_dashboard.py` | Guards: root serves HTML, `DASHBOARD_PATH` exists, the page contains `/tickets` and `/tickets/escalate`, no external assets |
 
 ## Where to make changes
 

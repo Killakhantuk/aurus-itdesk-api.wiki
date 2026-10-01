@@ -69,7 +69,7 @@ One status has an automatic writer: the escalation scan moves a critical, unowne
 Two fields record time, and they are produced by different conventions in the same process:
 
 - `create` and `update` in `store.py` use `datetime.utcnow()`, which is deprecated in Python 3.12+ and returns a **naive** datetime.
-- Startup initialization (`_seed`) backdates the preconfigured critical record's deadline with `datetime.now(timezone.utc)`, which is **timezone-aware**. The escalation scan (`escalate_overdue`) is also timezone-aware: it stamps `updated_at` with `datetime.now(timezone.utc)` and coerces a naive `sla_deadline` to UTC before comparing.
+- Startup initialization (`_load_initial_tickets`) backdates the preconfigured critical record's deadline with `datetime.now(timezone.utc)`, which is **timezone-aware**. The escalation scan (`escalate_overdue_critical`) is also timezone-aware: it stamps `updated_at` with `datetime.now(timezone.utc)` and normalizes each `sla_deadline` through the module-level `_as_aware_utc` helper in `store.py` before comparing it against the current time.
 
 `AGENTS.md` states the aware form as the convention for new code. The current mix means the store can hold both kinds at once from the first boot, so new time-based logic has to normalize before comparing — mixing naive and aware values raises `TypeError`. This is implementation consideration #4.
 
@@ -94,7 +94,7 @@ graph LR
     E --> G["API consumers<br/>curl, scripts"]
     D --> H["store.py<br/>update()<br/>model_copy -> new instance"]
     H --> D
-    D --> I["store.py<br/>escalate_overdue()<br/>status -> escalated"]
+    D --> I["store.py<br/>escalate_overdue_critical()<br/>status -> escalated"]
     I --> D
 ```
 
@@ -104,9 +104,9 @@ Storage is a plain dict in memory for the v1 POC, so a ticket lives only as long
 
 ## Integration points
 
-- **Created by** `TicketStore.create` in `store.py`; `_seed` calls the same method for the four preconfigured operational records.
+- **Created by** `TicketStore.create` in `store.py`; `_load_initial_tickets` calls the same method for the four preconfigured operational records.
 - **Returned by** `main.py` on `POST /tickets` (201), `GET /tickets` (list), `GET /tickets/{id}`, `PATCH /tickets/{id}`, and `POST /tickets/escalate` (a `list[Ticket]`). Each route declares a `response_model`, which is what shapes the JSON. Removing the annotation changes the response without changing behavior — and the project rule requires endpoints to keep one.
-- **Transformed by** `TicketStore.update` (status, assignee, priority) and by `TicketStore.escalate_overdue` (status to `escalated`, `updated_at`).
+- **Transformed by** `TicketStore.update` (status, assignee, priority) and by `TicketStore.escalate_overdue_critical` (status to `escalated`, `updated_at`).
 - **Consumed by** `static/index.html`, which lists tickets, creates them, patches status and assignee, deletes them, and triggers the escalation scan from the logo. Nothing in the dashboard computes a ticket's fields except the mirrored SLA table used for a create-form hint and the `isEscalationCandidate` eligibility flag (see [Service desk dashboard](features--service-desk-dashboard)).
 - **Inspected by** `tests/test_tickets.py`, which exercises the routes through FastAPI's `TestClient` and asserts on status codes and JSON fields.
 

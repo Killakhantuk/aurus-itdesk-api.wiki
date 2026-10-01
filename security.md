@@ -64,4 +64,4 @@ Both workflows, `.github/workflows/droid.yml` and `.github/workflows/droid-revie
 | Concurrent write integrity | Documented gap #6 | `store.py` |
 | CI supply chain | Documented tradeoff — `@main` pin, broad permissions, org secret | `.github/workflows/droid.yml`, `.github/workflows/droid-review.yml` |
 
-For the full endpoint inventory, see [REST endpoints](api--rest-endpoints). The eight deliberate implementation considerations are annotated in [Known gaps](background--known-gaps), and the enforced conventions behind the mitigations are in [Patterns and conventions](how-to-contribute--patterns-and-conventions).
+For the full endpoint inventory, see [REST endpoints](api--rest-endpoints). The eight documented implementation considerations are annotated in [Known gaps](background--known-gaps), and the enforced conventions behind the mitigations are in [Patterns and conventions](how-to-contribute--patterns-and-conventions).

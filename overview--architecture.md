@@ -53,9 +53,9 @@ Read requests are simpler: `store.list()` returns all tickets sorted newest-firs
 `store.py` owns all time logic:
 
 - `_SLA_HOURS` maps priority to hours: low 72, medium 24, high 8, critical 4. The deadline is computed once, at creation: `sla_deadline = now + timedelta(hours=_SLA_HOURS[priority])`. A later priority change does not recompute it.
-- `_seed` runs the startup initialization, creating four preconfigured operational records on every boot and force-dating the critical one two hours into the past, so the queue opens with a visible overdue record.
+- `_load_initial_tickets` runs the startup initialization, creating four preconfigured operational records on every boot and force-dating the critical one two hours into the past, so the queue opens with a visible overdue record.
 
-The same deadline drives two downstream readers. The dashboard mirrors the SLA table in JavaScript (`SLA_HOURS` in `static/index.html`) to show an SLA hint in the create modal and remaining/overdue times per row. `POST /tickets/escalate` consumes it server-side: `TicketStore.escalate_overdue` escalates a critical, unowned, `open` ticket exactly when its stored deadline is at or before the current time. The rules are detailed in [SLA auto-escalation](features--sla-escalation).
+The same deadline drives two downstream readers. The dashboard mirrors the SLA table in JavaScript (`SLA_HOURS` in `static/index.html`) to show an SLA hint in the create modal and remaining/overdue times per row. `POST /tickets/escalate` consumes it server-side: `TicketStore.escalate_overdue_critical` escalates a critical, unowned, `open` ticket when its stored deadline is in the past, normalizing mixed naive and aware deadlines through the `_as_aware_utc` helper before comparing. The rules are detailed in [SLA auto-escalation](features--sla-escalation).
 
 ## The dashboard
 
@@ -69,4 +69,4 @@ Every route handler is a plain synchronous function, so FastAPI runs each reques
 
 ## Language mix
 
-Measured in non-blank lines, the dashboard dominates: `static/index.html` holds about 1,370 of roughly 1,675 source lines (82%). The Python core (`main.py`, `models.py`, `store.py`) is about 179 lines (11%), and the two test files add about 126 (8%). So most of this codebase is frontend, and most of that file is CSS. The full breakdown, including churn and commit activity, is in [By the numbers](by-the-numbers).
+Measured in non-blank lines, the dashboard dominates: `static/index.html` holds about 1,370 of roughly 1,671 source lines (82%). The Python core (`main.py`, `models.py`, `store.py`) is about 186 lines (11%), and the two test files add about 115 (7%). So most of this codebase is frontend, and most of that file is CSS. The full breakdown, including churn and commit activity, is in [By the numbers](by-the-numbers).

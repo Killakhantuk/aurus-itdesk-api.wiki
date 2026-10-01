@@ -1,4 +1,4 @@
-### [Aurus IT Helpdesk API](overview)
+### [Aurus IT Helpdesk](overview)
   - [Architecture](overview--architecture)
   - [Getting started](overview--getting-started)
   - [Glossary](overview--glossary)

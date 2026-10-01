@@ -1,10 +1,10 @@
 # By the numbers
 
-Data collected on 2026-09-29.
+Data collected on 2026-09-30.
 
 ## Size
 
-The dominant number here is 1,370: the non-blank lines of HTML, CSS, and JavaScript in `static/index.html`. Against 179 non-blank lines of core Python (`main.py`, `models.py`, `store.py`) and 126 lines of test Python, the dashboard alone is about 82% of the code. For every line of Python that serves an API request, roughly eight lines of dashboard render its output.
+The dominant number here is still 1,370: the non-blank lines of HTML, CSS, and JavaScript in `static/index.html`. Against 186 non-blank lines of core Python (`main.py`, `models.py`, `store.py`) and 115 lines of test Python, the dashboard alone is about 82% of the code. For every line of Python that serves an API request, roughly seven lines of dashboard render its output.
 
 Non-blank lines by area:
 
@@ -12,67 +12,69 @@ Non-blank lines by area:
 xychart-beta horizontal
     title "Non-blank lines by area"
     x-axis "Non-blank lines" 0 --> 1500
-    y-axis ["Dashboard (HTML/CSS/JS)", "Python core", "Python tests", "Config and CI"]
-    bar [1370, 179, 126, 115]
+    y-axis ["Dashboard (HTML/CSS/JS)", "Python core", "Python tests", "Config, docs, and CI"]
+    bar [1370, 186, 115, 157]
 ```
 
-Shares of the 1,675 non-blank code lines:
+Shares of the 1,671 non-blank code lines:
 
 | Area | Files | Non-blank lines | Share |
 |---|---|---|---|
 | HTML/CSS/JS | `static/index.html` | 1,370 | ~82% |
-| Python core | `main.py`, `models.py`, `store.py` | 179 | ~11% |
-| Python tests | `tests/test_tickets.py`, `tests/test_dashboard.py` | 126 | ~8% |
+| Python core | `main.py`, `models.py`, `store.py` | 186 | ~11% |
+| Python tests | `tests/test_tickets.py`, `tests/test_dashboard.py` | 115 | ~7% |
 
-Config and CI add another 115 non-blank lines on top of the code: `AGENTS.md` (39), `.github/workflows/droid.yml` (36), `.github/workflows/droid-review.yml` (28), `requirements.txt` (5), and `.gitignore` (7).
+Config, docs, and CI add another 157 non-blank lines on top of the code: `README.md` (42), `AGENTS.md` (39), `.github/workflows/droid.yml` (36), `.github/workflows/droid-review.yml` (28), `requirements.txt` (5), and `.gitignore` (7). All five `requirements.txt` entries are unpinned; the inventory is in [Dependencies](reference--dependencies).
 
 File inventory. Line counts exclude binaries; `tests/__init__.py` is empty and counted as a file with zero lines:
 
 | Category | Count | Files | Non-blank lines |
 |---|---|---|---|
-| Source | 4 | `main.py`, `models.py`, `store.py`, `static/index.html` | 1,549 |
-| Tests | 3 | `tests/test_tickets.py`, `tests/test_dashboard.py`, `tests/__init__.py` | 126 |
-| Config and CI | 5 | `AGENTS.md`, `.github/workflows/droid.yml`, `.github/workflows/droid-review.yml`, `requirements.txt`, `.gitignore` | 115 |
+| Source | 4 | `main.py`, `models.py`, `store.py`, `static/index.html` | 1,556 |
+| Tests | 3 | `tests/test_tickets.py`, `tests/test_dashboard.py`, `tests/__init__.py` | 115 |
+| Config, docs, and CI | 6 | `README.md`, `AGENTS.md`, `.github/workflows/droid.yml`, `.github/workflows/droid-review.yml`, `requirements.txt`, `.gitignore` | 157 |
 
-Two binary logo files under `static/` are excluded from the line counts: `aurus-logo-small.png` (78,546 bytes) and `aurus-logo.jpg` (405,281 bytes).
+Two binary logo files under `static/` are excluded from the line counts: `static/aurus-logo-small.png` (78,546 bytes) and `static/aurus-logo.jpg` (405,281 bytes).
 
 ## Activity
 
-Ten commits, all from a single author, across two calendar days: 3 on 2026-09-28 and 7 on 2026-09-29. The calendar flatters the timeline. The first day lasted four minutes (23:49 to 23:53), and the second runs 00:03 to 01:44: the first nine commits fit inside one continuous session of just under two hours that crossed midnight, and the tenth — the final dashboard commit — followed about forty minutes later.
+Two commits, one day: 2026-09-30 holds the entire visible history. The initial commit b5d2963 was authored at 23:16 and amended at 23:37, and 34a7697 followed at 23:45. Both land in the same week and the same month, so a per-week or per-month trend is a single bar of height two.
+
+One caveat before reading anything into that. The visible history was re-created on 30 Sep 2026. The pre-reset history, about ten commits across 28–29 September, survives only in `git reflog`; the re-creation shows up there too, as the initial commit being amended and the escalation work re-committed on a renamed branch. The activity numbers here describe the two-commit history that replaced it, not the project's real age. The full timeline, reset included, is in [Lore](lore).
 
 | Day | Commits | Window (UTC-4) |
 |---|---|---|
-| 2026-09-28 | 3 | 23:49–23:53 |
-| 2026-09-29 | 7 | 00:03–01:44 |
+| 2026-09-30 | 2 | 23:37–23:45 |
 
-The biggest commits by insertions:
+The commits, both from a single author:
 
 | Commit | When | Subject | Insertions |
 |---|---|---|---|
-| 073a3cd | 2026-09-29 01:04 | Add UI dashboard and overdue seed ticket for demo | +1,197 |
-| ba65e4d | 2026-09-29 01:44 | Add logo trigger, detail panel, static mount, assignee dropdown | +433 |
-| 867e032 | 2026-09-28 23:49 | Initial scaffold: Aurus IT Helpdesk API | +225 |
-| 79cdf33 | 2026-09-29 00:27 | feat: Add SLA auto-escalation for critical unassigned tickets | +96 |
-| d63e495 | 2026-09-28 23:53 | Add AGENTS.md with project conventions and known gaps | +72 |
+| b5d2963 | 2026-09-30 23:37 | Initial commit: Aurus IT Helpdesk v1 | +1,985 |
+| 34a7697 | 2026-09-30 23:45 | Add SLA auto-escalation for unassigned critical tickets | +110 |
 
-Across the ten commits, 2,097 lines were inserted and 46 deleted. Two of the ten are merge commits (9b11485 and fdb1821) with no file changes of their own.
+Across the two commits, 2,095 lines were inserted and none deleted. The initial commit lands 15 files in one shot, including the 1,514-line dashboard. The escalation commit touches three files: `tests/test_tickets.py` (+71), `store.py` (+34), and `main.py` (+5).
 
-The churn hotspot is unambiguous: `static/index.html` was touched by two commits, with roughly 1,592 lines added or removed across them (1,123 inserted by 073a3cd, then 430 more inserted and 39 removed by ba65e4d). The runner-up, `tests/test_tickets.py`, saw about 145 lines change across its three commits: 56 inserted at creation, then +23/−2 with the dashboard, then +62/−2 with the escalation tests. `store.py` changed three times for +127/−2: 87 lines at creation, +11/−1 with the dashboard, and +29/−1 with the escalation scan. `main.py` changed four times for +68/−1.
+With only two commits, most-changed files means the files touched twice. Three qualify: `store.py` (97 lines at creation plus 34 with escalation, 131 total), `tests/test_tickets.py` (56 then 71, total 127), and `main.py` (62 then 5, total 67). `static/index.html` appears once, at 1,514 lines. Only two branches exist, locally or on origin (`develop` and the current `feature/sla-auto-escalation`), and neither reaches any pre-reset commit.
 
 ## Bot-attributed commits
 
-One commit in ten carries a bot co-authorship trailer: 79cdf33 ("feat: Add SLA auto-escalation for critical unassigned tickets"), the feature commit that shares credit with factory-droid[bot]. The other nine carry no bot attribution at all.
+One commit in two carries a bot co-authorship trailer: 34a7697 ("Add SLA auto-escalation for unassigned critical tickets"), which closes issue #1 and shares credit with factory-droid[bot]. The initial commit b5d2963 is a single-line subject with no trailer at all.
 
-Treat that 10% as a lower bound on AI-assisted work, not a measure of it. The repo runs Droid automation in CI — `.github/workflows/droid.yml` answers @droid mentions, and `.github/workflows/droid-review.yml` opens review and security review on every pull request — but reviewers leave comments, not commits, so most of the automation is invisible in `git log`. The setup order tells the same story from the other side: `AGENTS.md`, the instruction file for coding agents, was committed four minutes after the first line of code, and both Droid workflows were in place within the repo's first quarter hour.
+Fifty percent of a two-commit history is too small a number to carry much weight, and it is a lower bound on AI-assisted work, not a measure of it. This counts trailers only: inline AI assistance leaves no trace in the commit message. The automation around the repo is bigger than the trailer count suggests and mostly invisible to `git log`. Both Droid workflows were in place from the initial commit, with `.github/workflows/droid.yml` answering mentions and comments on issues and pull requests and `.github/workflows/droid-review.yml` opening review on every new pull request. Reviewers leave comments, not commits.
 
 ## Complexity
 
+Average file size by directory: the root holds three core Python files averaging 62 non-blank lines each (`main.py` 48, `models.py` 22, `store.py` 116) plus six config and doc files averaging 26; `tests/` holds three files averaging 38 (`tests/test_tickets.py` 95, `tests/test_dashboard.py` 20, `tests/__init__.py` 0); `static/` holds a single text file of 1,370.
+
 Largest file: `static/index.html`, at 1,514 lines and about 62 KB. Measured in non-blank lines it is about four and a half times all the Python in the repo combined (1,370 vs 305).
 
-Densest logic: `store.py`. Its 109 non-blank lines hold every piece of data logic in the service — ID generation, SLA deadline math, startup ticket initialization, status filtering, newest-first sorting, updates, the escalation scan, and deletion.
+Densest logic: `store.py`. Its 116 non-blank lines hold every piece of data logic in the service: ID generation, SLA deadline math, startup ticket initialization, status filtering, newest-first sorting, updates, the escalation scan, and deletion, plus the `_as_aware_utc` helper that keeps deadline math timezone-safe.
 
-Import depth: shallow and acyclic. `main.py` imports `models` and `store`; `store.py` imports `models`; `models.py` imports nothing from the project. Nothing sits more than two layers deep and there are no cycles. What each layer owns is described in [Architecture](overview--architecture).
+Import depth: shallow and acyclic. `main.py` imports `models` and `store`; `store.py` imports `models`; `models.py` imports nothing from the project. The longest chain, `main.py` → `store.py` → `models.py`, is two hops, and there are no cycles. What each layer owns is described in [Architecture](overview--architecture).
 
-Test-to-source ratio: 126 non-blank test lines against 179 lines of core Python, about 0.7 test lines per core line. There are 14 tests (10 in `tests/test_tickets.py`, 4 in `tests/test_dashboard.py`), which works out to one test per 13 lines of core code.
+Exported symbols per module: `models.py` defines 3 classes (`Ticket`, `CreateTicketRequest`, `UpdateTicketRequest`); `store.py` defines 1 class, `TicketStore`, with 8 methods, plus the private `_as_aware_utc` helper; `main.py` defines 7 top-level functions, one per route handler (`dashboard`, `create_ticket`, `list_tickets`, `escalate_tickets`, `get_ticket`, `update_ticket`, `delete_ticket`).
 
-Where these numbers become work — the 1,370-line single-file dashboard, the unpinned `requirements.txt`, the shared test store — is collected in [Cleanup opportunities](cleanup-opportunities).
+Test-to-source ratio: 115 non-blank test lines against 186 lines of core Python, about 0.6 test lines per core line. There are 17 tests (13 in `tests/test_tickets.py`, 4 in `tests/test_dashboard.py`), which works out to one test per 11 lines of core code.
+
+Where these numbers become work, the 1,370-line single-file dashboard and the five unpinned entries in `requirements.txt` among them, is collected in [Cleanup opportunities](cleanup-opportunities).

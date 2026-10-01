@@ -35,7 +35,7 @@ Startup initialization creates four preconfigured operational records on every b
 pytest
 ```
 
-All 14 tests run through FastAPI's `TestClient` against the real app object and pass in about a quarter of a second. You will see `DeprecationWarning` messages about `datetime.utcnow()` coming from `store.py`, plus Starlette's deprecation notice about the `httpx`-backed `TestClient`; those are documented legacy paths, expected, and unrelated to your install. Details on the suite and its patterns are in [Testing](how-to-contribute--testing).
+All 17 tests run through FastAPI's `TestClient` against the real app object and pass in about a quarter of a second. You will see `DeprecationWarning` messages about `datetime.utcnow()` coming from `store.py`, plus Starlette's deprecation notice about the `httpx`-backed `TestClient`; those are documented legacy paths, expected, and unrelated to your install. Details on the suite and its patterns are in [Testing](how-to-contribute--testing).
 
 ## Try the API
 
@@ -72,6 +72,7 @@ Unknown IDs return 404 with an RFC 7807 body: `{"type": "about:blank", "title": 
 | `store.py` | `TicketStore`: dict storage, IDs, SLA math, startup initialization, escalation scan |
 | `static/index.html` | The dashboard (HTML + CSS + JavaScript, one file) |
 | `tests/` | Integration tests for the API and dashboard guards |
+| `README.md` | Project overview, quick start, and API summary |
 | `.github/workflows/` | Droid tag-triggered exec and automatic review workflows |
 
 Before writing code, read [Patterns and conventions](how-to-contribute--patterns-and-conventions); `AGENTS.md` rules are binding for this repo.

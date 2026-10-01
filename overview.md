@@ -1,4 +1,4 @@
-# Aurus IT Helpdesk API
+# Aurus IT Helpdesk
 
 Aurus IT Helpdesk is an internal IT service management platform for Aurus Financial Group, implemented as a FastAPI service that manages the full ticket lifecycle. Every ticket gets an SLA deadline computed from its priority. The same process also serves a single-page service desk dashboard, written in vanilla JavaScript, at the root path.
 
@@ -13,9 +13,9 @@ The codebase is intentionally compact: one service, six source files, no build s
 
 ## What it is not
 
-- **Not persistent.** Data is an in-process dict. A restart resets the queue to the startup initialization records. Storage is in-memory for the v1 POC; database persistence is planned for v2, and contributions should not introduce a database ahead of that plan.
+- **Not persistent.** Data is an in-process dict. A restart resets the queue to the startup initialization records. Storage is in-memory for the v1 POC; database persistence is planned for v2.
 - **Not authenticated.** Anyone who can reach the service can read and modify every ticket. That is acceptable for the internal v1 POC, not for production. See [Security](security).
-- **Not hardened.** Eight known correctness considerations (ID collision risk, unvalidated filter param, no thread safety, and others) are deliberately left unaddressed in the v1 POC. The annotated list is in [Known gaps](background--known-gaps).
+- **Not hardened.** Eight known correctness considerations (ID collision risk, unvalidated filter param, no thread safety, and others) are currently unaddressed in the v1 POC. The annotated list is in [Known gaps](background--known-gaps).
 
 ## Quick links
 
@@ -43,7 +43,8 @@ The codebase is intentionally compact: one service, six source files, no build s
 | `.github/workflows/droid.yml` | Runs Droid when mentioned with `@droid` in issues and pull requests |
 | `.github/workflows/droid-review.yml` | Automatic Droid review and security review on pull requests |
 | `AGENTS.md` | Coding conventions, commands, project layout, and binding rules |
+| `README.md` | Project overview, quick start, API summary, and architecture recap |
 
 ## Current state
 
-All 14 tests pass in about a quarter of a second. The project has one contributor and a two-day, ten-commit history (28-29 September 2026), covering the initial implementation, conventions, CI automation, the SLA auto-escalation feature, and the dashboard. The current branch is `main`, which carries the complete feature set: the six-route ticket API, priority-based SLA deadlines, automatic escalation of overdue critical tickets, and the service desk dashboard. See [Lore](lore) for the timeline.
+All 17 tests pass in about a quarter of a second. The visible git history was re-created on 30 September 2026 (the pre-reset history is still inspectable in the reflog; see [Lore](lore)). The trunk branch is `develop`, and the current work branch, `feature/sla-auto-escalation`, re-adds the SLA auto-escalation feature: the six-route ticket API, priority-based SLA deadlines, automatic escalation of overdue critical tickets, and the service desk dashboard are all present in the working tree.

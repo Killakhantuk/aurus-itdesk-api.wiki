@@ -12,7 +12,7 @@ Escalation records that a deadline was breached; it does not change the deadline
 
 ## Eligibility rules
 
-A ticket is escalated only when every condition below holds. The rules live in `TicketStore.escalate_overdue` (`store.py:80`).
+A ticket is escalated only when every condition below holds. The rules live in `TicketStore.escalate_overdue_critical` (`store.py:100`).
 
 | Condition | Rule | Rationale |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ A ticket is escalated only when every condition below holds. The rules live in `
 | Status | `status == "open"` | A ticket already in progress, resolved, or closed is out of scope. |
 | Ownership | `assignee` is `None`, empty, or whitespace-only | An owned ticket already has a person accountable. |
 | Deadline present | `sla_deadline is not None` | A ticket with no deadline cannot be late. |
-| Overdue | the deadline, coerced to UTC when naive, satisfies `deadline <= now` | The breach has already happened; future deadlines are ignored. |
+| Overdue | the deadline, normalized with `_as_aware_utc` when naive, satisfies `deadline < now` | The breach has already happened; a deadline exactly equal to the current time is not yet eligible. |
 
-Tickets that fail any single condition are skipped and left untouched. The scan evaluates tickets in the store's default newest-first order and returns only the tickets it changed.
+The module-level `_as_aware_utc` helper treats naive datetimes as UTC so mixed stored values compare safely. Tickets that fail any single condition are skipped and left untouched. The scan walks `self._tickets.values()` directly and returns only the tickets it changed, sorted newest-first by `created_at`. The method's docstring notes that critical tickets carry a four-hour SLA, so meeting these rules means the ticket has gone unowned for 4+ hours.
 
 ## Flow
 
@@ -30,10 +30,10 @@ Tickets that fail any single condition are skipped and left untouched. The scan 
 sequenceDiagram
     participant C as Caller (curl, script, dashboard)
     participant R as POST /tickets/escalate (main.py)
-    participant S as TicketStore.escalate_overdue (store.py)
+    participant S as TicketStore.escalate_overdue_critical (store.py)
     C->>R: POST /tickets/escalate
-    R->>S: escalate_overdue()
-    loop each ticket, newest-first
+    R->>S: escalate_overdue_critical()
+    loop each ticket in the store
         S->>S: skip unless critical AND open AND unassigned AND overdue
     end
     S->>S: model_copy(status="escalated", updated_at=now)
@@ -49,7 +49,7 @@ The response is the list of escalated tickets. A scan that finds nothing eligibl
 
 ## Example
 
-The preconfigured records make the scan runnable the moment the server starts: the critical authentication outage is seeded with its SLA deadline two hours in the past and no assignee, so it is eligible immediately (see [In-memory store](systems--in-memory-store)).
+The preconfigured initial tickets make the scan runnable the moment the server starts: the critical authentication outage remains open, has its SLA deadline backdated two hours, and has no assignee, so it is eligible immediately (see [In-memory store](systems--in-memory-store)).
 
 ```bash
 # Run the escalation scan
@@ -86,25 +86,31 @@ A second scan immediately afterwards returns `[]`, because the outage is no long
 
 | File | Role |
 | --- | --- |
-| `store.py` | `TicketStore.escalate_overdue` owns the eligibility rules and performs the status write; `_SLA_HOURS` defines the deadlines it checks against |
+| `store.py` | `TicketStore.escalate_overdue_critical` owns the eligibility rules and performs the status write; `_as_aware_utc` normalizes deadlines and `_SLA_HOURS` defines the SLA windows |
 | `main.py` | `escalate_tickets` at `POST /tickets/escalate` calls the store and returns `list[Ticket]` |
 | `models.py` | `Ticket.status` and `UpdateTicketRequest.status` include the `"escalated"` literal the scan writes |
 | `static/index.html` | `runEscalation` is the dashboard trigger; `isEscalationCandidate` mirrors the eligibility rule client-side for highlighting |
-| `tests/test_tickets.py` | `test_seed_critical_ticket_escalates_immediately`, `test_escalate_overdue_critical_unassigned_ticket`, and `test_escalate_skips_non_qualifying_tickets` pin the behavior; the `_set_sla_deadline` helper sets up deadlines |
+| `tests/test_tickets.py` | Six escalation tests pin qualifying, skip, and idempotency behavior; `_create_ticket` creates isolated tickets and `_breach_sla` moves deadlines into the past |
 
 ## Where the behavior is pinned
 
 | Behavior | Test | File |
 | --- | --- | --- |
-| The seeded critical outage escalates on the first scan | `test_seed_critical_ticket_escalates_immediately` | `tests/test_tickets.py` |
-| An overdue critical unassigned ticket escalates | `test_escalate_overdue_critical_unassigned_ticket` | `tests/test_tickets.py` |
-| Non-critical, assigned, and not-yet-overdue tickets are skipped | `test_escalate_skips_non_qualifying_tickets` | `tests/test_tickets.py` |
+| An overdue critical unassigned ticket escalates | `test_escalate_overdue_unassigned_critical_ticket` | `tests/test_tickets.py` |
+| A non-critical ticket is skipped | `test_escalate_skips_non_critical_priority` | `tests/test_tickets.py` |
+| An assigned ticket is skipped | `test_escalate_skips_assigned_tickets` | `tests/test_tickets.py` |
+| A not-yet-overdue ticket is skipped | `test_escalate_skips_tickets_not_yet_overdue` | `tests/test_tickets.py` |
+| A ticket that is not open is skipped | `test_escalate_skips_tickets_not_open` | `tests/test_tickets.py` |
+| A second scan does not escalate the same ticket again | `test_escalation_is_idempotent` | `tests/test_tickets.py` |
+| Escalation tests create tickets and move their deadlines into the past | `_create_ticket`, `_breach_sla` | `tests/test_tickets.py` |
 
 ## Related pages
 
 - [Ticket management](features--ticket-management) — the CRUD workflow and the SLA deadline policy the scan reads.
 - [Service desk dashboard](features--service-desk-dashboard) — the logo trigger and client-side eligibility highlighting.
-- [In-memory store](systems--in-memory-store) — `escalate_overdue` alongside the rest of the store's methods.
+- [In-memory store](systems--in-memory-store) — `escalate_overdue_critical` alongside the rest of the store's methods.
 - [REST endpoints](api--rest-endpoints) — the request and response reference for `POST /tickets/escalate`.
+- [Testing](how-to-contribute--testing) — the suite that covers the escalation rules.
+- [Known gaps](background--known-gaps) — current tracked limitations related to the service.
 - [Ticket](primitives--ticket) — the `escalated` status in the domain object.
 - [Glossary](overview--glossary) — definitions of escalation and an escalation candidate.

@@ -16,11 +16,11 @@ The GitHub Actions workflow uses `actions/checkout@v5` and `Factory-AI/droid-act
 
 ## Deprecation debt
 
-`store.py` calls `datetime.utcnow()` in ticket creation and update paths. A full test run currently reports 14 warnings: 13 `datetime.utcnow()` `DeprecationWarning`s originating from `store.py` (4 from the module-level `create` call at import time, 8 raised across the ticket tests, and 1 from the update path), plus Starlette's deprecation notice about the `httpx`-backed `TestClient`. This is already recorded as an implementation consideration; see [Known gaps](background--known-gaps) rather than duplicating that issue here.
+`store.py` calls `datetime.utcnow()` in ticket creation and update paths. A full test run currently reports 17 warnings: 16 `datetime.utcnow()` `DeprecationWarning`s originating from `store.py` (4 from the startup creates at import time, 10 from ticket creates across the ticket tests, and 2 from the update path in `test_update_ticket_status` and `test_escalate_skips_tickets_not_open`), plus Starlette's deprecation notice about the `httpx`-backed `TestClient`. This is already recorded as an implementation consideration; see [Known gaps](background--known-gaps) rather than duplicating that issue here.
 
 ## Test isolation
 
-The tests use a shared module-level store, so startup records and earlier tests can affect later tests. The escalation cases make this especially visible: `store.escalate_overdue` mutates the seeded critical ticket's status in the shared store, so the `escalated` record persists for the rest of the run. A cleanup would give each test a fresh store fixture while keeping the integration coverage; see [Known gaps](background--known-gaps) for the tracked issue.
+The tests use a shared module-level store, so startup records and earlier tests can affect later tests. The escalation cases now create their own tickets through `_create_ticket` and backdate them through `_breach_sla`, but the shared store still makes this especially visible: the first call to `store.escalate_overdue_critical` also escalates the preconfigured backdated critical ticket, so that `escalated` record persists for the rest of the run. A cleanup would give each test a fresh store fixture while keeping the integration coverage; see [Known gaps](background--known-gaps) for the tracked issue.
 
 ## Tooling gaps
 

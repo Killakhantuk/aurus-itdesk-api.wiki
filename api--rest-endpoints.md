@@ -148,13 +148,17 @@ Example response (`200 OK`):
 
 `POST /tickets/escalate`
 
-Runs the queue-wide SLA escalation scan. It takes no request body and no path
-or query parameters. A ticket is escalated when it satisfies every eligibility
-condition: `priority` is `critical`, `status` is `open`, `assignee` is `null`
-or blank, `sla_deadline` is set, and the deadline (coerced to UTC when naive)
-is at or before the current time. Each qualifying ticket is rewritten with
-`status` set to `escalated` and `updated_at` set to the scan time; its
-`priority`, `assignee`, `created_at`, and `sla_deadline` are unchanged.
+Runs the queue-wide SLA escalation scan. The handler calls
+`TicketStore.escalate_overdue_critical()` in `store.py`. It takes no request
+body and no path or query parameters. A ticket is escalated when it satisfies
+every eligibility condition: `priority` is `critical`, `status` is `open`,
+`assignee` is `null` or blank, `sla_deadline` is set, and the deadline is in
+the past. The scan reads the deadline as UTC when it is naive, through the
+module-level `_as_aware_utc` helper in `store.py`, so the comparison holds
+across the mixed naive and aware values in the store. Each qualifying ticket
+is rewritten with `status` set to `escalated` and `updated_at` set to the scan
+time; its `priority`, `assignee`, `created_at`, and `sla_deadline` are
+unchanged.
 
 ### Request
 
@@ -166,9 +170,10 @@ POST /tickets/escalate
 
 ### Response
 
-Returns an array of the tickets the scan escalated. Tickets that were skipped
-are not included, so an empty array means nothing was eligible. The response
-uses the same `Ticket` object shape as the other ticket routes.
+Returns an array of the tickets the scan escalated, newest-first by
+`created_at`. Tickets that were skipped are not included, so an empty array
+means nothing was eligible. The response uses the same `Ticket` object shape
+as the other ticket routes.
 
 Example response (`200 OK`) after one ticket is escalated:
 

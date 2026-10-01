@@ -4,7 +4,7 @@ Use the repository root as the working directory for the development cycle.
 
 ## 1. Create a branch
 
-Create a descriptive feature branch before editing. Names such as `feat/sla-auto-escalation` match the branch style already used in the history. Keep unrelated cleanup out of the branch so the pull request stays easy to review.
+Create a descriptive feature branch before editing. Names such as `feature/sla-auto-escalation` match the branch style used in the history. Keep unrelated cleanup out of the branch so the pull request stays easy to review.
 
 ## 2. Make the change
 
@@ -41,6 +41,6 @@ Run the relevant test while iterating, then run the complete suite before openin
 
 When a pull request is opened, marked ready for review, or reopened while not a draft, `.github/workflows/droid-review.yml` runs an automatic Droid review and security review. Read the resulting findings and update the branch as needed. The separate `.github/workflows/droid.yml` workflow supports an on-demand `@droid` invocation from issues, pull requests, and comments.
 
-## 6. Merge to `main`
+## 6. Merge to `develop`
 
-After required checks and review findings are resolved, merge the pull request into `main`. Keep the branch history focused on the completed task and verify that the merged application still passes `pytest`.
+After required checks and review findings are resolved, merge the pull request into `develop`, the trunk branch. Keep the branch history focused on the completed task and verify that the merged application still passes `pytest`.

@@ -11,7 +11,7 @@ Ticket management is the create-to-delete workflow over the five REST routes tha
 | Routes | `create_ticket`, `list_tickets`, `get_ticket`, `update_ticket`, `delete_ticket` | `main.py` |
 | Models | `Ticket`, `CreateTicketRequest`, `UpdateTicketRequest` | `models.py` |
 | Store | `TicketStore.create`, `.list`, `.get`, `.update`, `.delete` | `store.py` |
-| Escalation | `escalate_tickets` route and `TicketStore.escalate_overdue` | `main.py`, `store.py` |
+| Escalation | `escalate_tickets` route and `TicketStore.escalate_overdue_critical` | `main.py`, `store.py` |
 | Tests | CRUD, 404, filter, and escalation cases | `tests/test_tickets.py` |
 
 ## Create
@@ -42,7 +42,7 @@ Every ticket is stamped with a deadline at creation, derived from its priority. 
 
 The column is nullable in the model (`sla_deadline: Optional[datetime] = None` in `models.py`), but `create` always sets it. One startup record differs in shape as well as age: startup initialization backdates the preconfigured critical outage's deadline two hours into the past with a timezone-aware `datetime.now(timezone.utc)` value, while `create` writes naive UTC timestamps (implementation consideration #4). The dashboard mirrors the same table in JavaScript (`SLA_HOURS` in `static/index.html`) for the create modal's SLA hint and the per-row remaining/overdue labels; see [Service desk dashboard](features--service-desk-dashboard).
 
-The stored deadline is also the input to the escalation scan: `POST /tickets/escalate` escalates a critical, unowned ticket exactly when this value is no longer in the future. Because the deadline is fixed at creation, a ticket promoted to `critical` afterwards keeps its original, longer deadline and therefore does not become escalation-eligible any earlier. The eligibility rules and the scan itself are on the [SLA auto-escalation](features--sla-escalation) page.
+The stored deadline is also the input to the escalation scan: `POST /tickets/escalate` escalates a critical, unowned ticket exactly when this value is strictly in the past. Because the deadline is fixed at creation, a ticket promoted to `critical` afterwards keeps its original, longer deadline and therefore does not become escalation-eligible any earlier. The eligibility rules and the scan itself are on the [SLA auto-escalation](features--sla-escalation) page.
 
 ## List
 
@@ -117,8 +117,9 @@ Solid arrows are the common paths; in practice every status can move to every ot
 | PATCH status applies and persists | `test_update_ticket_status` | `tests/test_tickets.py` |
 | Delete returns 204, ticket then 404s | `test_delete_ticket` | `tests/test_tickets.py` |
 | Status filter returns only matching tickets | `test_filter_by_status` | `tests/test_tickets.py` |
-| Seeded critical outage escalates immediately | `test_seed_critical_ticket_escalates_immediately` | `tests/test_tickets.py` |
-| Only critical, unowned, overdue tickets escalate | `test_escalate_overdue_critical_unassigned_ticket`, `test_escalate_skips_non_qualifying_tickets` | `tests/test_tickets.py` |
+| Overdue critical unassigned ticket escalates and the status persists | `test_escalate_overdue_unassigned_critical_ticket` | `tests/test_tickets.py` |
+| Only critical, unowned, overdue open tickets escalate | `test_escalate_skips_non_critical_priority`, `test_escalate_skips_assigned_tickets`, `test_escalate_skips_tickets_not_yet_overdue`, `test_escalate_skips_tickets_not_open` | `tests/test_tickets.py` |
+| Escalation is idempotent; a second call does not re-escalate the ticket | `test_escalation_is_idempotent` | `tests/test_tickets.py` |
 
 The tests share one module-level store with no fixture isolation (implementation consideration #8), so they run against the startup records plus leftovers from earlier tests in the same process.
 
